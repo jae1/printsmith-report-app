@@ -46,8 +46,15 @@ fixtures are test data, not runtime state or replacement accounting policy.
 
 - Offline tests run on pull requests and pushes, with pinned application
   dependencies and no production credentials/database required.
+- The offline SQL adapter must preserve the nearest eligible deposit lookup on
+  the SQLite versions bundled with both CI and the Windows release environment.
+- Release checks and the running app must honor the same database host override
+  from the Windows watchdog account's environment.
 - Release checks explicitly enable the existing live database regression suite;
   unavailable database access is a failed release check, not a skipped success.
+- Live payment regressions use an empty report hide list in the test process.
+  The offline suite checks date-scoped hiding, and historical release snapshots
+  use the server's saved report settings.
 - Baselines cover representative historical dates and compare per-invoice
   report-date amounts/methods/types and new-order amounts. Mutable current queue
   status and lifetime balances are excluded from historical comparisons.

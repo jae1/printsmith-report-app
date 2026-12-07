@@ -70,7 +70,11 @@ class ReportCursor:
         lateral = re.search(r'LEFT JOIN LATERAL \((.*?)\) tdr ON true', sql, re.S)
         if lateral:
             sql = sql[:lateral.start()] + sql[lateral.end():]
-            sql = sql.replace('tdr.paymode', '(' + lateral.group(1) + ')')
+            # SQLite can resolve the outer history ID in the projection on Windows.
+            deposit = lateral.group(1).replace(
+                'SELECT paymode FROM', 'SELECT paymode, ABS(id - ah.id) AS distance FROM'
+            ).replace('ORDER BY ABS(id - ah.id)', 'ORDER BY distance')
+            sql = sql.replace('tdr.paymode', f'(SELECT paymode FROM ({deposit}))')
         sql = re.sub(r'SELECT SUM\((\w+)\) FROM', r'SELECT SUM(\1) AS sum FROM', sql)
         params = tuple(value.isoformat() if isinstance(value, date) else value for value in params)
         self.cursor.execute(sql.replace('%s', '?'), params)

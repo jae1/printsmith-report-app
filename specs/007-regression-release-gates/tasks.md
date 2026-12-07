@@ -11,6 +11,11 @@
 - [x] T009 Gate switches, verify new revision, and retain/restore previous release.
 - [x] T010 Document first baseline review, deployment, and rollback.
 - [x] T011 Run focused/offline/live checks and record platform limitations.
+- [x] T012 Verify the deposit lookup translation against Windows SQLite and
+  the existing accounting scenarios.
+- [x] T013 Verify the shared database host override and rerun read-only checks
+  against the Windows server's local PrintSmith database.
+- [x] T014 Verify live payment tests independently of date-scoped report hiding.
 
 ## Verification Results
 
@@ -40,6 +45,19 @@
   legacy adoption/reboot recovery. No real server or Scheduled Task was changed.
 - Git diff whitespace checks passed. Temporary captures and logs are outside
   production paths; no local production baseline was approved or committed.
+- Windows Python 3.14 reproduced 16 offline errors because SQLite could not
+  resolve `ah.id` in the correlated deposit sort. After the test adapter fix,
+  the Windows offline suite passed with the eight intentional live skips and
+  the PowerShell harness ran. The local offline suite also passed. The Windows
+  live check then failed because PrintSmith PostgreSQL refused the connection;
+  the release check produced no approval snapshot and deployment stayed blocked.
+- The Windows candidate then connected to `printsmith_db` using `localhost`
+  and the existing PostgreSQL password file. Invoice 56276 was hidden on
+  June 16, and the read-only comparison confirmed $20.62 for June 16 and
+  $1,668.52 for June 22. With the live test hide list isolated, 35 offline
+  tests ran with eight expected live skips, and all eight live payment tests
+  passed. The temporary snapshot matched the two documented Paid Today totals
+  of $4,250.23 and $4,572.15. The server's saved hide list was preserved.
 
 ## External Activation Still Required
 

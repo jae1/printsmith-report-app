@@ -136,6 +136,7 @@
       {"id": 77712, "invoicenumber": "77711", "name": "Payment", "recordtype": "2", "total": -100, "posteddate": "2026-11-04 12:00:01", "finalpaypaymethod": "Credit Card"}
     ],
     "tapedepositrecord": [
+      {"id": 800, "invoicenumber": "57473", "paymode": "Cash", "isdeposittake": true, "isdepositreturned": false},
       {"id": 81, "invoicenumber": "57473", "paymode": "Check", "isdeposittake": true, "isdepositreturned": false},
       {"id": 83, "invoicenumber": "57473", "paymode": "Check", "isdeposittake": false, "isdepositreturned": true},
       {"id": 85, "invoicenumber": "57473", "paymode": "Check", "isdeposittake": true, "isdepositreturned": false}

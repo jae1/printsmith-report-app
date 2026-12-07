@@ -44,3 +44,23 @@ Windows preparation uses a separate bounded native process and isolated build
 directories; the controller retains responsibility for health and recovery.
 See `tasks.md` for the completed checks and external activation limits, and
 `RELEASING.md` for baseline review and controller migration safeguards.
+
+For the Windows SQLite compatibility fix, calculate the correlated deposit
+distance in the adapter's subquery projection and sort by that column. Check a
+fixture with a competing deposit method farther from the history ID. Keep the
+PostgreSQL query and both release test suites intact.
+
+Read an optional `PRINTSMITH_DB_HOST` in the existing shared database
+configuration so the watchdog's checker and app use the same endpoint. Keep
+the existing host as the default for environments that have no override.
+
+To diagnose the June 16 live regression on Windows, compare invoice 56276's
+read-only report result with the same call in a process that substitutes an
+empty date-scoped hide list. Check June 16 and 22 nondeleted account-history
+rows linked by invoice number or a `Payment(...)` name containing 56276, and
+record only their dates, transaction types, and amounts. Do not edit the
+server's hide file or PrintSmith records.
+
+If the saved hide list explains the live assertion, isolate the live payment
+tests from that list. Compare the actual partial and final amounts on their
+original report dates. Keep the historical snapshot on the production settings.
