@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import tempfile
 import unittest
@@ -20,6 +21,11 @@ def report(amount=100):
 
 
 class ReleaseCheckTests(unittest.TestCase):
+    def test_release_uses_the_configured_database_host(self):
+        config = Path(release_check.__file__).parent / "app" / "core" / "config.py"
+        with patch.dict(os.environ, {"PRINTSMITH_DB_HOST": "127.0.0.1"}):
+            self.assertEqual(runpy.run_path(str(config))["DB_CONFIG"]["host"], "127.0.0.1")
+
     def test_runner_tests_candidate_source_while_preserving_runtime_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             runtime, candidate = Path(directory) / "runtime", Path(directory) / "candidate"

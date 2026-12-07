@@ -1,5 +1,8 @@
+import os
+
+
 DB_CONFIG = {
-    "host": "192.168.1.52",
+    "host": os.environ.get("PRINTSMITH_DB_HOST") or "192.168.1.52",
     "port": 5432,
     "dbname": "printsmith_db",
     "user": "postgres",
