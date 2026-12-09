@@ -382,6 +382,8 @@ function Start-ReleasePreparation {
         -RedirectStandardOutput "$LogPrefix.stdout.log" `
         -RedirectStandardError "$LogPrefix.stderr.log" `
         -PassThru -WindowStyle Hidden
+    # Windows PowerShell needs an open process handle to read the exit code later.
+    $null = $script:PreparationProcess.Handle
     $script:PreparationStartedAt = Get-Date
     Write-Log "Preparing release separately; health checks continue. Details: $LogPrefix.*.log"
 }

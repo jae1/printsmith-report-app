@@ -71,6 +71,13 @@ class TestWindowsWatchdogStatic(unittest.TestCase):
         self.assertIn("taskkill.exe /PID $script:PreparationProcess.Id /T /F", self.runner)
         self.assertIn("finally {\n    Stop-ReleasePreparation", self.runner)
 
+    def test_preparation_keeps_the_process_handle_until_collecting_exit_status(self):
+        start = self.runner.split("function Start-ReleasePreparation {", 1)[1].split("\n}", 1)[0]
+        complete = self.runner.split("function Complete-ReleasePreparation {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("$null = $script:PreparationProcess.Handle", start)
+        self.assertLess(complete.index("$script:PreparationProcess.ExitCode"),
+                        complete.index("$script:PreparationProcess.Dispose()"))
+
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_release_control_flow(self):
         subprocess.run(
