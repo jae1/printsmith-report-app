@@ -64,6 +64,8 @@ fixtures are test data, not runtime state or replacement accounting policy.
 - Windows prepares isolated release source and dependencies before stopping the
   working app, preserves the original runtime working directory, checks version
   identity after launch, and retains a previous verified launch descriptor.
+- The watchdog retains access to the preparation worker's exit status after the
+  worker exits, including on Windows PowerShell 5.1.
 
 ## Verification
 

@@ -16,6 +16,8 @@
 - [x] T013 Verify the shared database host override and rerun read-only checks
   against the Windows server's local PrintSmith database.
 - [x] T014 Verify live payment tests independently of date-scoped report hiding.
+- [x] T015 Reproduce the missing worker exit code on Windows and retain the
+  native process handle during asynchronous release preparation.
 
 ## Verification Results
 
@@ -58,6 +60,9 @@
   tests ran with eight expected live skips, and all eight live payment tests
   passed. The temporary snapshot matched the two documented Paid Today totals
   of $4,250.23 and $4,572.15. The server's saved hide list was preserved.
+- Windows PowerShell 5.1 reported an empty exit code after the worker exited,
+  despite writing a valid result. A Windows probe reported exit code 0 when
+  the watchdog retained the process handle immediately after starting it.
 
 ## External Activation Still Required
 
