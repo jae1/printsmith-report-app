@@ -64,3 +64,7 @@ server's hide file or PrintSmith records.
 If the saved hide list explains the live assertion, isolate the live payment
 tests from that list. Compare the actual partial and final amounts on their
 original report dates. Keep the historical snapshot on the production settings.
+
+Keep the preparation worker's native process handle open until the watchdog
+reads its exit status. Verify on Windows PowerShell with a short-lived worker
+and keep the existing exit-code and result-file checks.
