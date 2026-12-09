@@ -1,10 +1,15 @@
 import unittest
 import os
 from datetime import date
+from unittest.mock import patch
+from app.services import hide_service
 from app.services.report_service import get_report_data
 
 @unittest.skipUnless(os.environ.get("PRINTSMITH_LIVE_TESTS") == "1", "Set PRINTSMITH_LIVE_TESTS=1 for read-only PrintSmith integration tests")
 class TestBatchPaymentFix(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(hide_service, "get_hidden_invoices_by_date", return_value=[]))
+
     def test_consolidated_ar_payment_attribution(self):
         # Target date where we know a batch payment occurred
         target_date = date(2026, 6, 16)

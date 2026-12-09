@@ -80,6 +80,11 @@ The task state should be `Running`. After a controlled reboot, confirm that
 
 ## Important Notes
 
+- If PrintSmith PostgreSQL runs on the Windows server itself, set
+  `PRINTSMITH_DB_HOST` to `localhost` for the scheduled Windows account. Restart
+  the watchdog during maintenance so the release checks and app both inherit
+  the updated environment. Set the same variable in any PowerShell session
+  that runs a release check manually.
 - The scheduled Windows account must have working GitHub SSH access without an
   interactive passphrase prompt. Test with `git fetch origin main` while signed
   in as that account.
