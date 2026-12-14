@@ -51,3 +51,10 @@
 - [x] T019 Trace invoices `57473` and `57429` through dated history and deposit records
 - [x] T020 Limit deposit method lookup to one row and net same-day returns
 - [x] T021 Verify both invoice amounts and focused payment regressions
+
+## Phase 7: Mixed Final and Partial AR Batches
+
+- [x] T022 Reconcile the December 11 batch against read-only PrintSmith records
+- [x] T023 Cover exact, ambiguous, and unmatched allocations offline and the five invoice amounts live
+- [x] T024 Attribute an exact mixed allocation and log unresolved generic batches
+- [x] T025 Run offline and live regressions and review existing release snapshot dates

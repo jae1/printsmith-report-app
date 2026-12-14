@@ -171,6 +171,36 @@ class TestReportRegressions(unittest.TestCase):
                 self.assertTrue(paid.isdisjoint({'810', '811', '812'}))
                 self.assertEqual('813' in paid, settings != fixture['settings'])
 
+    def test_mixed_ar_batch_requires_one_exact_invoice_allocation(self):
+        report_date = date(2026, 12, 11)
+        cases = (
+            ('unique mix', 175, 50, {'100': 25, '101': 150}),
+            ('ambiguous mix', 175, 100, {'100': 0, '101': 0}),
+            ('one cent short', 175.01, 50, {'100': 0, '101': 0}),
+        )
+        for name, amount, second_partial, expected in cases:
+            with self.subTest(case=name):
+                fixture = json.loads(FIXTURE_PATH.read_text())
+                history = fixture['tables']['accounthistorydata']
+                next(row for row in history if row['id'] == 131)['partialpaytotal'] = second_partial
+                history.append({
+                    'id': 999, 'name': 'Payment(100,101)', 'recordtype': '2',
+                    'total': -amount, 'posteddate': '2026-12-11 08:12:29',
+                    'finalpaypaymethod': 'Cash',
+                })
+                with fixture_reports(fixture, fixture['settings']) as get_report:
+                    if sum(expected.values()):
+                        with self.assertNoLogs(report_service.__name__, level='WARNING'):
+                            data = get_report(report_date)
+                    else:
+                        with self.assertLogs(report_service.__name__, level='WARNING') as logs:
+                            data = get_report(report_date)
+                        self.assertEqual(len(logs.records), 1)
+                        self.assertIn('2026-12-11', logs.output[0])
+                        self.assertIn('999', logs.output[0])
+                        self.assertIn(f'{amount:.2f}', logs.output[0])
+                self.assertEqual({row['invoicenumber']: row['grandtotal'] for row in data['paid']}, expected)
+
 
 if __name__ == '__main__':
     unittest.main()

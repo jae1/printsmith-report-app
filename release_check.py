@@ -38,7 +38,7 @@ def run_tests(live=False):
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     env["PGOPTIONS"] = READ_ONLY_OPTIONS
     env["PGCONNECT_TIMEOUT"] = "10"
-    pattern, minimum = ("test_batch_payment.py", 8) if live else ("test_*.py", 1)
+    pattern, minimum = ("test_batch_payment.py", 9) if live else ("test_*.py", 1)
     subprocess.run(
         [sys.executable, "-c", RUN_SUITE, str(ROOT), str(ROOT / "tests"), pattern, str(minimum)],
         env=env, check=True,
