@@ -58,6 +58,22 @@ class TestBatchPaymentFix(unittest.TestCase):
         self.assertIn('56276', found)
         self.assertEqual(found['56276'], 1668.52)
 
+    def test_ar_batch_reconciles_four_final_payments_and_one_partial(self):
+        data = get_report_data(date(2026, 12, 11))
+        expected = {
+            '57061': 164.98,
+            '57750': 91.11,
+            '57811': 237.82,
+            '57810': 498.25,
+            '57817': 21.36,
+        }
+        found = {
+            item['invoicenumber']: round(item['grandtotal'], 2)
+            for item in data['paid'] if item['invoicenumber'] in expected
+        }
+        self.assertEqual(found, expected)
+        self.assertEqual(round(sum(found.values()), 2), 1013.52)
+
     def test_linked_plain_payment_splits_same_account_posting_batch(self):
         data = get_report_data(date(2026, 7, 15))
         found = {

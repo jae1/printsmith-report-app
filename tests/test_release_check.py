@@ -140,7 +140,7 @@ class ReleaseCheckTests(unittest.TestCase):
         with patch.object(subprocess, "run") as run:
             release_check.run_tests(live=True)
         args, kwargs = run.call_args
-        self.assertEqual(args[0][-2:], ["test_batch_payment.py", "8"])
+        self.assertEqual(args[0][-2:], ["test_batch_payment.py", "9"])
         self.assertEqual(kwargs["env"]["PRINTSMITH_LIVE_TESTS"], "1")
         self.assertIn("default_transaction_read_only=on", kwargs["env"]["PGOPTIONS"])
         self.assertTrue(kwargs["check"])
