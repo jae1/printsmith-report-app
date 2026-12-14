@@ -1,7 +1,47 @@
 from datetime import date, timedelta
+import logging
 import psycopg2.extras
 from app.db.database import get_conn
 from app.services import hide_service, settings_service
+
+logger = logging.getLogger(__name__)
+
+
+def _mixed_ar_payment_splits(by_invoice, batch_amount):
+    amounts = {}
+    alternatives = {}
+    for invoice, posting in by_invoice.items():
+        options = sorted({round(posting[field] * 100) for field in ('final', 'partial') if posting[field] > 0})
+        if not options:
+            return {}
+        amounts[invoice] = options[0]
+        if len(options) == 2:
+            alternatives[invoice] = options[1] - options[0]
+
+    remaining = round(batch_amount * 100) - sum(amounts.values())
+    if not 0 <= remaining <= sum(alternatives.values()):
+        return {}
+
+    # Track which invoices need their larger amount. None marks a subtotal with multiple allocations.
+    paths = {0: ()}
+    for invoice, difference in alternatives.items():
+        for subtotal, path in list(paths.items()):
+            adjusted = subtotal + difference
+            if adjusted <= remaining:
+                paths[adjusted] = None if adjusted in paths or path is None else (*path, invoice)
+        if remaining in paths and paths[remaining] is None:
+            return {}
+        # shortcut: Bound work on request paths. Review the logged batch if the search is exhausted.
+        if len(paths) > 10_000:
+            return {}
+
+    chosen = paths.get(remaining)
+    if chosen is None:
+        return {}
+    for invoice in chosen:
+        amounts[invoice] += alternatives[invoice]
+    return {invoice: amount / 100 for invoice, amount in amounts.items()}
+
 
 def get_report_data(target_date=None):
     if target_date is None:
@@ -193,21 +233,22 @@ def get_report_data(target_date=None):
         def close_money(left, right):
             return abs(money(left) - money(right)) <= 0.01
 
-        def get_ar_payment_splits(inv_nums, batch_amount):
+        def get_ar_payment_splits(inv_nums, batch_amount, *, batch_posteddate=None):
             if not inv_nums:
                 return {}
 
             placeholders = ",".join(["%s"] * len(inv_nums))
             cur_detail.execute(f"""
-                SELECT invoicenumber, total, partialpaytotal, finalpaytotal
+                SELECT invoicenumber, total, partialpaytotal, finalpaytotal, posteddate
                 FROM accounthistorydata
                 WHERE isdeleted = false
                 AND recordtype = '1'
                 AND invoicenumber IN ({placeholders})
             """, tuple(inv_nums))
 
+            posting_rows = cur_detail.fetchall()
             by_invoice = {}
-            for row in cur_detail.fetchall():
+            for row in posting_rows:
                 by_invoice[str(row["invoicenumber"])] = {
                     "total": money(row.get("total")),
                     "partial": money(row.get("partialpaytotal")),
@@ -217,18 +258,22 @@ def get_report_data(target_date=None):
             if len(inv_nums) == 1:
                 return {inv_nums[0]: money(batch_amount)}
 
-            final_sum = sum(by_invoice.get(inv, {}).get("final", 0) for inv in inv_nums)
-            if close_money(final_sum, batch_amount):
-                return {inv: by_invoice.get(inv, {}).get("final", 0) for inv in inv_nums}
+            for field in ("final", "partial", "total"):
+                splits = {inv: by_invoice.get(inv, {}).get(field, 0) for inv in inv_nums}
+                split_total = sum(splits[inv] for inv in inv_nums)
+                if batch_posteddate is None:
+                    matches = close_money(split_total, batch_amount)
+                else:
+                    matches = money(split_total) == money(batch_amount)
+                if matches:
+                    return splits
 
-            partial_sum = sum(by_invoice.get(inv, {}).get("partial", 0) for inv in inv_nums)
-            if close_money(partial_sum, batch_amount):
-                return {inv: by_invoice.get(inv, {}).get("partial", 0) for inv in inv_nums}
-
-            total_sum = sum(by_invoice.get(inv, {}).get("total", 0) for inv in inv_nums)
-            if close_money(total_sum, batch_amount):
-                return {inv: by_invoice.get(inv, {}).get("total", 0) for inv in inv_nums}
-
+            if (
+                batch_posteddate is not None
+                and len(posting_rows) == len(inv_nums) == len(by_invoice)
+                and all(row["posteddate"] and row["posteddate"] <= batch_posteddate for row in posting_rows)
+            ):
+                return _mixed_ar_payment_splits(by_invoice, batch_amount)
             return {}
 
         def history_position(row):
@@ -393,10 +438,15 @@ def get_report_data(target_date=None):
             if not inv_nums: continue
             pay_method = (r.get("pay_method") or "N/A").strip()
             if is_generic_ar:
+                batch_amount = abs(float(r.get("transaction_amount") or 0))
                 ar_payment_splits = get_ar_payment_splits(
-                    inv_nums,
-                    abs(float(r.get("transaction_amount") or 0)),
+                    inv_nums, batch_amount, batch_posteddate=r["history_posteddate"],
                 )
+                if not ar_payment_splits and r.get("is_payment"):
+                    logger.warning(
+                        "Unreconciled AR payment on %s (PrintSmith history ID %s, amount %.2f)",
+                        target_date, history_id, batch_amount,
+                    )
             is_split_batch = is_generic_ar or is_linked_batch
 
             for inv in inv_nums:

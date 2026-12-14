@@ -46,6 +46,11 @@ invoice totals differ from the amount paid on the report date.
 7. **Given** an invoice has multiple deposit records, including a same-day
    return and replacement, **When** Paid Today is generated, **Then** each
    deposit history entry is counted once and the return offsets the original.
+8. **Given** a generic AR batch includes both final and partial payments, **When**
+   one combination of the listed invoices' recorded amounts reconciles the
+   batch exactly, **Then** Paid Today uses that combination for the invoice rows
+   and their sum equals the payment. If the allocation cannot be established,
+   the server records a reconciliation warning for review.
 
 ## Edge Cases
 
@@ -94,6 +99,15 @@ invoice totals differ from the amount paid on the report date.
 - **FR-011**: Deposit payment-method lookup MUST NOT multiply account-history
   rows. A same-day deposit return MUST reduce that invoice's reported deposit
   amount without creating a Paid Today row by itself.
+- **FR-012**: When the existing single-field checks do not reconcile a generic
+  `Payment(...)` batch, the report MUST allow a mix of final and partial
+  payment amounts. The mixed check requires one earlier posting per listed
+  invoice and one unique allocation of positive recorded amounts that matches
+  the payment to the cent. Different fields with the same amount are equivalent.
+- **FR-013**: A generic batch that cannot be reconciled MUST log a warning with
+  its report date, account-history ID, and transaction amount. The report MUST
+  preserve the existing behavior for unattributed invoice amounts. A search
+  that reaches its work limit is treated as unresolved.
 
 ### Key Entities
 
@@ -127,3 +141,7 @@ invoice totals differ from the amount paid on the report date.
 - **SC-008**: Invoice `57473` on 2026-10-02 shows `10909.50` after a same-day
   deposit, return, and replacement; invoice `57429` shows its single report-date
   deposit of `1701.88` despite an earlier deposit record.
+- **SC-009**: The five invoice rows in the 2026-12-11 mixed batch add up to
+  `1013.52`, including `21.36` for invoice `57817`. Offline regressions also
+  cover competing allocations and a one-cent mismatch, both of which emit a
+  warning and leave the batch amount unattributed.
