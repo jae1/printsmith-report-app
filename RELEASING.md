@@ -13,7 +13,7 @@ Run the deterministic suite without a database or mailbox:
 python -m unittest discover -s tests -v
 ```
 
-The eight existing live payment tests are explicitly skipped in this mode.
+The live payment tests are explicitly skipped in this mode.
 The synthetic relational fixtures exercise the production report SQL and
 aggregation, including estimates sharing invoice numbers, prior deposits,
 partial/final payments, linked and multi-method batches, deposit returns,

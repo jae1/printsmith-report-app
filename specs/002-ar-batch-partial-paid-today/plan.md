@@ -30,6 +30,37 @@ same-day `Deposit Returned` history row against deposits taken that day; a
 return alone does not establish Paid Today activity. Invoices `57473` and
 `57429` cover these cases.
 
+## December 11, 2026 reconciliation
+
+Compare the live report's Paid Today sum and date-scoped hidden invoices with
+read-only `accounthistorydata` rows dated December 11 by `DATE(posteddate)`.
+Sum nondeleted payments and deposits (types `2` and `7`), subtract deposit
+returns (type `8`), and exclude `Charge` using the report's payment-method lookup.
+Inspect the earlier nondeleted posting rows (type `1`) for the invoice numbers
+named by the unmatched `Payment(...)` row. Compare `finalpaytotal`,
+`partialpaytotal`, and posted `total` against the batch amount.
+
+The report showed $6,024.64. PrintSmith recorded $7,038.16 in eligible receipts.
+The $1,013.52 difference is one five-invoice cash batch. Four final payments
+sum to $992.16, and the fifth invoice's $21.36 partial payment reconciles the
+batch exactly. The original split checked one field across every invoice, so it
+reported all five at zero when none of the single-field sums matched.
+
+Preserve the existing order of single-field checks. For a generic batch with no
+exact single-field match, use the listed invoices' preceding posting rows to
+test final and partial payment amounts in integer cents. Count a mixed result
+only when a single invoice-level allocation matches the dated payment. The
+search stops above 10,000 distinct subtotals to bound report generation time.
+Log the date, history row ID, and amount for any unresolved generic batch.
+Exercise both paths offline and add the five-invoice case to the mandatory live
+payment suite. Compare existing release snapshot dates with the prior version
+using the same local settings and read-only database access.
+
+The new regression failed against the original code and passed with the fix.
+The updated report returned $7,038.16 against live PrintSmith, all nine live
+payment regressions passed, and the 12 existing snapshot dates matched the
+prior code. The Windows release still requires its approved server baseline.
+
 ## Technical Context
 
 **Language/Version**: Python 3.x  
