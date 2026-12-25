@@ -14,6 +14,12 @@ SMTP_CONFIG = {
     "host": "smtp.gmail.com",
     "port": 587,
     "user": "contact@overnightprintingseattle.com",
-    "password": "", # Google Workspace App Password
     "to_email": "7904001@gmail.com"
 }
+
+
+def get_mail_password():
+    password = os.environ.get("PRINTSMITH_SMTP_PASSWORD", "").strip()
+    if not password:
+        raise RuntimeError("Set PRINTSMITH_SMTP_PASSWORD to enable email and receipt sync.")
+    return password

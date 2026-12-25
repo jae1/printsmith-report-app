@@ -1,4 +1,5 @@
 import asyncio
+import os
 import unittest
 from copy import deepcopy
 from datetime import datetime
@@ -6,9 +7,32 @@ from email.utils import parseaddr
 from unittest.mock import AsyncMock, patch
 
 from app.services.email_service import generate_mobile_html, generate_plain_text, send_report_email
+from app.services.expense_parser_service import fetch_and_parse_receipts
 
 
 class ManagementEmailTest(unittest.TestCase):
+    def test_mail_requires_private_configuration_before_connecting(self):
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("app.services.email_service.aiosmtplib.send", new_callable=AsyncMock) as send, \
+             patch("app.services.expense_parser_service.imaplib.IMAP4_SSL") as connect:
+            with self.assertRaisesRegex(RuntimeError, "PRINTSMITH_SMTP_PASSWORD"):
+                asyncio.run(send_report_email({}))
+            with self.assertRaisesRegex(RuntimeError, "PRINTSMITH_SMTP_PASSWORD"):
+                fetch_and_parse_receipts()
+            send.assert_not_called()
+            connect.assert_not_called()
+
+    def test_receipts_use_runtime_password(self):
+        with patch.dict(os.environ, {"PRINTSMITH_SMTP_PASSWORD": "test-password"}), \
+             patch("app.services.expense_parser_service.imaplib.IMAP4_SSL") as connect, \
+             patch("app.services.expense_parser_service._load_processed_ids", return_value=set()), \
+             patch("app.services.expense_parser_service.spending_service.get_spending_by_date", return_value=[]):
+            mail = connect.return_value
+            mail.search.return_value = ("OK", [b""])
+            self.assertEqual(fetch_and_parse_receipts(), 0)
+            self.assertTrue(mail.login.called)
+            self.assertTrue(mail.login.call_args.args[1] == "test-password")
+
     def test_management_email_keeps_details_and_partial_balance_in_both_formats(self):
         data = {
             "date": "2026-09-30",
@@ -31,9 +55,9 @@ class ManagementEmailTest(unittest.TestCase):
              patch("app.services.email_service.settings_service.load_settings", return_value={
                  "boss_emails": ["manager@example.com", "owner@example.com"], "report_title_prefix": "Shop"
              }), \
+             patch.dict(os.environ, {"PRINTSMITH_SMTP_PASSWORD": "test-password"}), \
              patch("app.services.email_service.SMTP_CONFIG", {
                  "user": "reports@example.com", "host": "smtp.example.com", "port": 587,
-                 "password": "test-password"
              }), \
              patch("app.services.email_service.aiosmtplib.send", new_callable=AsyncMock) as smtp_send:
             asyncio.run(send_report_email(data))
@@ -43,6 +67,7 @@ class ManagementEmailTest(unittest.TestCase):
         self.assertEqual(parseaddr(str(message["From"])), ("Overnight Printing Seattle", "reports@example.com"))
         self.assertEqual(message["To"], "manager@example.com, owner@example.com")
         self.assertEqual(smtp_send.await_args.kwargs["username"], "reports@example.com")
+        self.assertTrue(smtp_send.await_args.kwargs["password"] == "test-password")
         plain = message.get_body(("plain",)).get_content()
         html = message.get_body(("html",)).get_content()
         logo = next(part for part in message.walk() if part.get_content_type() == "image/png")

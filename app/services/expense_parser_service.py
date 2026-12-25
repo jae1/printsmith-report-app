@@ -7,7 +7,7 @@ import os
 import io
 from datetime import datetime
 from pypdf import PdfReader
-from app.core.config import SMTP_CONFIG
+from app.core.config import SMTP_CONFIG, get_mail_password
 from app.services import spending_service
 
 PROCESSED_EMAILS_FILE = "processed_receipts.json"
@@ -129,7 +129,7 @@ def summarize_items(text, vendor):
 
 def fetch_and_parse_receipts():
     user = SMTP_CONFIG["user"]
-    password = SMTP_CONFIG["password"]
+    password = get_mail_password()
     imap_url = "imap.gmail.com"
 
     processed_ids = _load_processed_ids()

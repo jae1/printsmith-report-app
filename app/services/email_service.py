@@ -3,7 +3,7 @@ from datetime import date
 from email.message import EmailMessage
 from email.utils import formataddr
 from html import escape
-from app.core.config import SMTP_CONFIG
+from app.core.config import SMTP_CONFIG, get_mail_password
 from pathlib import Path
 from app.services import settings_service, spending_service
 
@@ -152,6 +152,7 @@ def generate_plain_text(data, spending_items, title_prefix="Overnight"):
 
 
 async def send_report_email(data):
+    password = get_mail_password()
     settings = settings_service.load_settings()
     title_prefix = settings.get('report_title_prefix') or 'Overnight'
     spending_items = spending_service.get_spending_by_date(data['date'])
@@ -173,7 +174,7 @@ async def send_report_email(data):
         hostname=SMTP_CONFIG["host"],
         port=SMTP_CONFIG["port"],
         username=SMTP_CONFIG["user"],
-        password=SMTP_CONFIG["password"],
+        password=password,
         use_tls=SMTP_CONFIG["port"] == 465,
         start_tls=SMTP_CONFIG["port"] == 587,
     )
